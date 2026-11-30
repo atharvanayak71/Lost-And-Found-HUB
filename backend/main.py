@@ -4,8 +4,16 @@ from sqlalchemy import select
 from database import get_db
 from models import Item
 from schemas import ItemCreate, ItemOut
+from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(title="Lost & Found Hub API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.get("/")

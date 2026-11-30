@@ -14,7 +14,6 @@ class Item(Base):
     category: Mapped[str] = mapped_column(String(50))
     location: Mapped[str] = mapped_column(String(150))
     event_date: Mapped[date]
-    contact_name: Mapped[str] = mapped_column(String(100))
     contact_info: Mapped[str] = mapped_column(String(100))
     status: Mapped[str] = mapped_column(String(20), default="open")
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

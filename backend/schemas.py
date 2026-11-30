@@ -10,7 +10,6 @@ class ItemCreate(BaseModel):
     category: str = Field(max_length=50)
     location: str = Field(min_length=2, max_length=150)
     event_date: date
-    contact_name: str = Field(min_length=2, max_length=100)
     contact_info: str = Field(min_length=3, max_length=100)
 
 

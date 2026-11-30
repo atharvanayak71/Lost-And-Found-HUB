@@ -1,13 +1,41 @@
-// ---------- Sample data (temporary; the FastAPI backend will replace this) ----------
-const items = [
-    { id: 1, title: "Black Leather Wallet", category: "Accessories", status: "Lost",  location: "Library, Ground Floor", date: "Nov 9",  icon: "👛" },
-    { id: 2, title: "iPhone 13 (Blue)",     category: "Electronics", status: "Found", location: "Cafeteria",             date: "Nov 10", icon: "📱" },
-    { id: 3, title: "Data Structures Book", category: "Books",       status: "Lost",  location: "Block C, Room 204",     date: "Nov 8",  icon: "📘" },
-    { id: 4, title: "Wireless Earbuds",     category: "Electronics", status: "Found", location: "Main Gate",             date: "Nov 10", icon: "🎧" },
-    { id: 5, title: "Silver Wrist Watch",   category: "Accessories", status: "Found",  location: "Sports Ground",         date: "Nov 7",  icon: "⌚" },
-    { id: 6, title: "Physics Notebook",     category: "Books",       status: "Found", location: "Seminar Hall",          date: "Nov 9",  icon: "📓" },
-    { id: 7, title: "Calculus Textbook",    category: "Books",       status: "Lost",  location: "Block A, Room 101",     date: "Nov 6",  icon: "📘" }
-];
+// ---------- Backend address ----------
+const API_URL = "http://127.0.0.1:8000";
+
+// ---------- Items (loaded from the backend) ----------
+let items = [];
+
+const categoryIcons = { Electronics: "📱", Accessories: "👜", Books: "📚" };
+
+// Reshape one item from the API into the shape the page uses
+function fromApi(apiItem) {
+    return {
+        id: apiItem.id,
+        title: apiItem.title,
+        category: apiItem.category,
+        status: apiItem.item_type === "lost" ? "Lost" : "Found",
+        location: apiItem.location,
+        date: new Date(apiItem.event_date).toLocaleDateString("en-IN", {
+            day: "numeric", month: "short", timeZone: "UTC"
+        }),
+        description: apiItem.description,
+        contact: apiItem.contact_info,
+        icon: categoryIcons[apiItem.category] || "📦"
+    };
+}
+
+// Ask the backend for all items, then draw them
+async function loadItems() {
+    try {
+        const response = await fetch(API_URL + "/items");
+        if (!response.ok) throw new Error("Server replied " + response.status);
+        const data = await response.json();
+        items = data.map(fromApi);
+    } catch (error) {
+        console.error("Could not load items:", error);
+        items = [];
+    }
+    renderItems();
+}
 
 // ---------- Makes user-typed text safe to insert into HTML ----------
 function escapeHTML(text) {
@@ -70,15 +98,13 @@ searchInput.addEventListener("input", renderItems);
 searchBtn.addEventListener("click", renderItems);
 
 // ---------- First draw when the page loads ----------
-renderItems();
+loadItems();
 
 // ---------- Report modal ----------
 const reportModal = document.getElementById("reportModal");
 const reportForm = document.getElementById("reportForm");
 const modalTitle = document.getElementById("modalTitle");
 const reportStatus = document.getElementById("reportStatus");
-
-const categoryIcons = { Electronics: "📱", Accessories: "👜", Books: "📚" };
 
 function openModal(status) {
     reportStatus.value = status;
@@ -103,27 +129,37 @@ reportModal.addEventListener("click", function (event) {
     }
 });
 
-reportForm.addEventListener("submit", function (event) {
+reportForm.addEventListener("submit", async function (event) {
     event.preventDefault(); // stop the browser from reloading the page
 
-    const category = document.getElementById("itemCategory").value;
-    const rawDate = document.getElementById("itemDate").value;
-
-    const newItem = {
-        id: Date.now(),
+    const body = {
+        item_type: reportStatus.value.toLowerCase(),
         title: document.getElementById("itemTitle").value.trim(),
-        category: category,
-        status: reportStatus.value,
+        category: document.getElementById("itemCategory").value,
         location: document.getElementById("itemLocation").value.trim(),
-        date: new Date(rawDate).toLocaleDateString("en-IN", { day: "numeric", month: "short" }),
-        description: document.getElementById("itemDescription").value.trim(),
-        contact: document.getElementById("itemContact").value.trim(),
-        icon: categoryIcons[category]
+        event_date: document.getElementById("itemDate").value,
+        description: document.getElementById("itemDescription").value.trim() || null,
+        contact_info: document.getElementById("itemContact").value.trim()
     };
 
-    items.unshift(newItem); // add to the START of the array
-    closeModal();
-    renderItems();
+    try {
+        const response = await fetch(API_URL + "/items", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+        });
+
+        if (!response.ok) {
+            alert("Could not save the report. Please check the details and try again.");
+            return;
+        }
+
+        closeModal();
+        await loadItems(); // reload the list from the database
+    } catch (error) {
+        console.error("Could not save item:", error);
+        alert("Could not reach the server. Is the backend running?");
+    }
 });
 
 // ---------- Details modal ----------
