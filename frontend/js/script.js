@@ -2,7 +2,7 @@
 const API_URL =
   location.hostname === "127.0.0.1" || location.hostname === "localhost"
     ? "http://127.0.0.1:8000"
-    : "https://YOUR-RENDER-LINK.onrender.com";
+    : "https://lost-and-found-hub-ahpx.onrender.com"
 
 // ---------- Items (loaded from the backend) ----------
 let items = [];
